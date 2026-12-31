@@ -39,7 +39,9 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .mo{border-radius:10px;padding:8px 0;text-align:center;background:var(--field);font-size:15px;font-weight:500}.mo small{display:block;color:var(--mut);font-size:11px;font-weight:400;font-variant-numeric:tabular-nums}
 .mo.on{background:var(--acc);color:#fff}.mo.on small{color:#fffd}
 .mo[disabled]{opacity:.35;cursor:default}
-#panel{display:flex;flex-direction:column;flex:1;min-height:0}
+#panel{display:flex;flex-direction:column;flex:1;min-height:0;position:relative}#list{position:relative}
+#mg{position:absolute;right:0;top:0;z-index:4;display:flex;align-items:center;gap:12px;height:56px;padding:0 4px 0 14px;touch-action:none;cursor:grab;opacity:0;pointer-events:none;transition:opacity .25s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#mg.on{opacity:1;pointer-events:auto}#mg b{padding:10px 17px;border-radius:22px;background:var(--in);color:var(--tx);box-shadow:0 2px 10px #0004,0 0 1px #0005;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}#mg i{width:4px;height:44px;border-radius:3px;background:var(--mut);opacity:.8}#mg.drag{cursor:grabbing}#mg.drag b{background:var(--acc);color:#fff}#mg.drag i{background:var(--acc);opacity:1;width:6px;margin-left:-2px}
+@media(pointer:coarse){#list{scrollbar-width:none}#list::-webkit-scrollbar{display:none}}@media(pointer:fine){#mg{right:14px}#mg i{display:none}}
 .ph{display:none;align-items:center;min-height:52px;padding:0 4px}.tabs .ph{display:flex}.tabs .find{display:none}.ph b{flex:1;text-align:center;margin-right:42px;font-size:17px;font-weight:600}
 .tabs .chips{padding:0 0 6px}.tabs .seg{flex:1;margin:0 14px}
 #pX{color:var(--acc);font-size:16px;padding:6px 0 6px 6px}
@@ -52,8 +54,8 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .res p{margin:3px 0 0;font-size:15px;color:var(--mut);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.res p mark{color:var(--tx)}
 .res.cur{background:var(--on)}.res em{font-style:normal;color:var(--tx)}
 mark{background:var(--mark);color:inherit;border-radius:3px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:0 2px}
-.grid button{position:relative;aspect-ratio:1;background:var(--field);overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:var(--cell);gap:2px;padding:0 2px;height:calc(var(--r)*(var(--cell) + 2px) - 2px)}.grid+.grid{margin-top:2px}
+.grid button{position:relative;background:var(--field);overflow:hidden}
 .grid img{width:100%;height:100%;object-fit:cover;display:block}
 .grid em{position:absolute;left:5px;bottom:4px;color:#fff;font:600 11px/1.5 inherit;font-size:11px;font-style:normal;text-shadow:0 1px 3px #000c}
 
@@ -113,7 +115,8 @@ mark{background:var(--mark);color:inherit;border-radius:3px}
 #lb header{display:flex;align-items:center;gap:4px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#0009;z-index:2}#lb header div{flex:1;min-width:0;padding-left:4px}#lb header small{display:block;opacity:.75;font-size:12.5px}
 #lb figure{flex:1;margin:0;min-height:0;position:relative;overflow:hidden}
 #lb figure>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#lb p{margin:0;padding:10px 16px calc(14px + env(safe-area-inset-bottom));text-align:center;font-size:15px;background:#0009;z-index:2;white-space:pre-wrap;max-height:28vh;overflow:auto}
+#lb footer{display:flex;justify-content:center;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:#0009;z-index:2}#lChat{display:flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:21px;background:#fff2;color:#fff;font-size:15.5px;font-weight:600}#lChat svg{width:20px;height:20px}
+#lb p{margin:0;padding:10px 16px 4px;text-align:center;font-size:15px;background:#0009;z-index:2;white-space:pre-wrap;max-height:28vh;overflow:auto}
 #lb .ar{position:absolute;top:50%;width:46px;height:46px;margin-top:-23px;border-radius:50%;background:#fff2;display:none;place-items:center;z-index:2}@media(hover:hover){#lb .ar{display:grid}}
 /* sheet + welcome */
 dialog{border:0;border-radius:16px;padding:8px 0 10px;width:min(400px,92vw);max-height:min(760px,92vh);background:var(--side);color:var(--tx);box-shadow:0 12px 50px #0006;overflow:auto}dialog::backdrop{background:#0007}
@@ -123,7 +126,8 @@ dialog h2{margin:14px 20px 6px;font-size:19px}dialog p{margin:10px 20px 4px;colo
 .act{display:flex;gap:10px;justify-content:center;margin-top:16px}.act button{flex:1;max-width:120px;padding:10px 0;border:1px solid var(--line);border-radius:12px;color:var(--acc);font-size:13.5px;font-weight:500;text-align:center}.act svg{margin:0 auto 3px}
 .opt{display:flex;align-items:center;gap:14px;width:100%;padding:12px 20px}.opt>span:not(.av){flex:1}.opt small{color:var(--mut);font-size:14px}.opt>svg:last-child:not(:first-child){width:18px;height:18px;color:var(--mut)}.opt.bad{color:#e5484d}.av.sm{width:38px;height:38px;font-size:15px}
 .seg{display:flex;margin:4px 20px 8px;padding:3px;border-radius:11px;background:var(--field)}.seg button{flex:1;text-align:center;padding:7px 4px;height:auto;border-radius:8px;font-size:14px;color:var(--tx);background:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.seg .on{background:var(--in);color:var(--tx);box-shadow:0 1px 3px #0003;font-weight:600}
-.dh{position:sticky;top:-8px;margin-top:-8px;padding:8px 0;background:var(--side);z-index:1}.dh+.ds+.dx{position:fixed}.dt{position:relative;display:flex;align-items:center;gap:14px;margin:4px 16px;padding:12px 14px;border-radius:12px;background:var(--field);color:var(--acc);font-weight:500;overflow:hidden}.dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;-webkit-appearance:none;appearance:none}.dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.dh{position:sticky;top:-8px;margin-top:-8px;padding:8px 0;background:var(--side);z-index:1}.dh+.ds+.dx{position:fixed}.dt{position:relative;display:flex;align-items:center;gap:14px;margin:4px 16px;padding:12px 14px;border-radius:12px;background:var(--field);color:var(--acc);font-weight:500;overflow:hidden}button.dt{width:calc(100% - 32px)}.dt span{flex:1}.dt>svg:last-child{width:18px;height:18px}
+.cb{display:flex;align-items:center;padding-left:8px}dialog .dx{z-index:2}.cb h2{margin:8px 6px}.cn{display:flex;align-items:center;padding:4px 12px}.cn b{flex:1;text-align:center;font-size:18px;font-weight:600}.cn [disabled]{opacity:.25}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px 14px}.cal i{font-style:normal;font-size:12px;font-weight:600;color:var(--mut);text-align:center}.cal button{aspect-ratio:1;border-radius:50%;text-align:center;font-size:17px;font-weight:500;background:var(--field)}.cal button[disabled]{opacity:.32;background:none;cursor:default}.cal .on{background:var(--acc);color:#fff}
 #boot{position:fixed;inset:0;z-index:30;overflow:auto;background:var(--side);display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
 #boot>div{width:min(400px,100%);text-align:center}#boot img{width:88px;height:88px;border-radius:20px}#boot h1{font-size:24px;margin:16px 0 6px}#boot p{color:var(--mut);margin:6px 0 18px}
 #boot ol{text-align:left;padding:0;margin:0 0 18px;list-style:none;counter-reset:n}#boot li{counter-increment:n;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}#boot li::before{content:counter(n);width:24px;height:24px;border-radius:50%;background:var(--on);color:var(--acc);display:grid;place-items:center;font-size:13px;font-weight:700;flex:none}#boot li svg{display:inline-block;width:19px;height:19px;vertical-align:-4px;color:var(--link)}
@@ -150,7 +154,7 @@ dialog h2{margin:14px 20px 6px;font-size:19px}dialog p{margin:10px 20px 4px;colo
   <section id="panel" hidden>
     <div class="ph"><button class="ib" id="pB" aria-label="Back"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><b id="pT"></b></div>
     <div class="find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="pX">Cancel</button></div>
-    <div id="chips" class="chips"></div><div id="list" class="scroll"></div>
+    <div id="chips" class="chips"></div><div id="list" class="scroll"></div><div id="mg" aria-hidden="true"><b></b><i></i></div>
   </section>
 </aside>
 <main id="main"><div id="wall"></div>
@@ -160,7 +164,7 @@ dialog h2{margin:14px 20px 6px;font-size:19px}dialog p{margin:10px 20px 4px;colo
   <div id="nav" hidden><button class="ib" id="nUp" aria-label="Older result"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button class="ib" id="nDn" aria-label="Newer result"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><span></span><button class="ib" id="nX" aria-label="Close results"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <button id="down" aria-label="Latest messages"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 </main></div>
-<div id="lb" hidden><header><button class="ib" id="lX" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div></div><button class="ib" id="lChat" aria-label="Show in chat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H10l-4 3.500v-3.500H4z"/></svg></button><button class="ib" id="lSave" aria-label="Save"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M8 7l4-3.500L16 7M6.500 11H5v9.500h14V11h-1.500"/></svg></button></header><figure></figure><button class="ar" id="lPrev" style="left:12px" aria-label="Previous"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="ar" id="lNext" style="right:12px" aria-label="Next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><p></p></div>
+<div id="lb" hidden><header><button class="ib" id="lX" aria-label="Close"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div></div><button class="ib" id="lSave" aria-label="Save"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M8 7l4-3.500L16 7M6.500 11H5v9.500h14V11h-1.500"/></svg></button></header><figure></figure><button class="ar" id="lPrev" style="left:12px" aria-label="Previous"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="ar" id="lNext" style="right:12px" aria-label="Next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><p></p><footer><button id="lChat"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H10l-4 3.500v-3.500H4z"/></svg>Go to message</button></footer></div>
 <dialog id="dlg"></dialog><div id="boot"></div>
 <script>const APP_ID='chats',APP_NAME='My Chats',WEB=true,ICON='icon-192.png';</script>
 <script>'use strict';
@@ -355,7 +359,7 @@ $('#chips').onchange = e => { Q[e.target.id == 'qw' ? 'who' : 'scope'] = +e.targ
 let qt; qi.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { Q.q = qi.value.trim(); search(); }, 180); }; qi.onkeydown = e => { if (e.key == 'Enter') { qi.blur(); clearTimeout(qt); Q.q = qi.value.trim(); search(); if (Q.day != null) $('#godate')?.click(); } };
 function search() {
   const words = Q.q.match(/"[^"]+"|\S+/g)?.map(w => rxOf(w.replace(/^"|"$/g, ''))).filter(Boolean) || [], tests = words.map(w => new RegExp(w, 'i')); Q.rx = words.length ? new RegExp(words.join('|'), 'gi') : null;
-  Q.day = parseDate(Q.q); Q.res = []; Q.n = 0; Q.at = -1; list.scrollTop = 0;
+  Q.day = parseDate(Q.q); Q.res = []; Q.n = 0; Q.at = -1; list.scrollTop = 0; G = []; mg.classList.remove('on');
   if ((words.length && Q.q.length > 1) || Q.kind || Q.who >= 0) for (const c of Q.scope < 0 ? PK.chats : [PK.chats[Q.scope]]) for (let i = c.n - 1; i >= 0; i--) {
     if (Q.who >= 0 && +c.s[i] != Q.who || Q.kind && !inKind(c, i, Q.kind)) continue; const m = c.m[i], x = m?.n && m.k != 'call' && m.k != 'na' ? c.x[i] + ' ' + m.n : c.x[i];
     if (tests.length ? tests.every(r => r.test(x)) : m?.k != 'sys') Q.res.push([c.i, i]);
@@ -365,16 +369,43 @@ function search() {
   list.innerHTML = (Q.day != null ? `<button class="res" id="godate"><b>Go to ${fShort(Q.day)}</b><p>${esc(title(c0))}</p></button>` : '') + `<div class="note">${n ? `${num(n)} ${Q.tabs ? (n == 1 ? 'item' : 'items') : n == 1 ? 'result' : 'results'}` : Q.q.length > 1 || Q.kind || Q.who >= 0 ? 'Nothing found' : 'Search a word, a name, or a date like 14 Feb 2024'}</div>`;
   if (Q.day != null) $('#godate').onclick = () => show(c0.i, firstOn(c0, Q.day), 'top'); more();
 }
+const isGrid = () => !Q.q && /^(img|vid|gif|med)$/.test(Q.kind), tOf = j => PK.chats[Q.res[j][0]].T[Q.res[j][1]], moOf = j => { const d = D(tOf(j)); return `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 function more() {
-  const grid = !Q.q && /^(img|vid|gif|med)$/.test(Q.kind), z = Math.min(Q.res.length, Q.n + (grid ? 90 : 50)); let h = '', g = list.lastElementChild;
+  if (isGrid()) return gridAll(); G = []; const z = Math.min(Q.res.length, Q.n + 50); let h = '';
   for (let j = Q.n; j < z; j++) {
     const [ci, i] = Q.res[j], c = PK.chats[ci], m = c.m[i], t = c.T[i];
-    if (grid) { const d = D(t), k = `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; if (Q.mk != k || !j) { Q.mk = k; if (h) (g.insertAdjacentHTML('beforeend', h), h = ''); list.insertAdjacentHTML('beforeend', `<div class="hd">${k}</div><div class="grid"></div>`); g = list.lastElementChild; } h += `<button data-j="${j}" aria-label="${LABEL[m.k]}, ${fShort(t)}"><img loading="lazy" decoding="async" alt="" src="${url(m.t)}">${m.k == 'img' ? '' : `<em>${m.k == 'gif' ? 'GIF' : '▶ ' + fDur(m.d)}</em>`}</button>`; }
-    else { let x = c.x[i], a = 0; if (Q.rx) { Q.rx.lastIndex = 0; const f = Q.rx.exec(x); if (f) a = Math.max(0, f.index - 50); } const lab = m?.n || LABEL[m?.k]; h += `<button class="res" data-j="${j}"><span class="r1"><b>${esc(Q.scope < 0 ? title(c) : +c.s[i] == ME ? 'You' : who(+c.s[i]))}</b><small>${fShort(t)}</small></span><p>${Q.scope < 0 ? `<em>${+c.s[i] == ME ? 'You' : esc(who(+c.s[i]).split(' ')[0])}:</em> ` : ''}${lab && m.k != 'sys' ? mark(lab, Q.rx) + (x ? ' · ' : '') : ''}${a ? '…' : ''}${mark(x.slice(a, a + 220), Q.rx)}</p></button>`; }
+    let x = c.x[i], a = 0; if (Q.rx) { Q.rx.lastIndex = 0; const f = Q.rx.exec(x); if (f) a = Math.max(0, f.index - 50); } const lab = m?.n || LABEL[m?.k]; h += `<button class="res" data-j="${j}"><span class="r1"><b>${esc(Q.scope < 0 ? title(c) : +c.s[i] == ME ? 'You' : who(+c.s[i]))}</b><small>${fShort(t)}</small></span><p>${Q.scope < 0 ? `<em>${+c.s[i] == ME ? 'You' : esc(who(+c.s[i]).split(' ')[0])}:</em> ` : ''}${lab && m.k != 'sys' ? mark(lab, Q.rx) + (x ? ' · ' : '') : ''}${a ? '…' : ''}${mark(x.slice(a, a + 220), Q.rx)}</p></button>`;
   }
-  (grid ? g : list).insertAdjacentHTML('beforeend', h); Q.n = z;
+  list.insertAdjacentHTML('beforeend', h); Q.n = z;
 }
-list.addEventListener('scroll', () => { if (Q.n < Q.res.length && list.scrollHeight - list.scrollTop - list.clientHeight < 1200) more(); }, { passive: true });
+// Photos and videos: every month takes up its full height from the start, so the month handle reaches any date in one drag. Pictures are only added near the screen.
+let G = [], gridW = 0, fillT = 0;
+function gridAll() {
+  let h = '', last = ''; G = []; for (let j = 0; j < Q.res.length;) { const k = moOf(j), a = j; while (j < Q.res.length && j - a < 60 && moOf(j) == k) j++; if (k != last) h += `<div class="hd">${last = k}</div>`; h += `<div class="grid" style="--r:${Math.ceil((j - a) / 3)}"></div>`; G.push({ a, b: j }); }
+  list.insertAdjacentHTML('beforeend', h); Q.n = Q.res.length; list.querySelectorAll('.grid').forEach((e, i) => G[i].e = e); measure(); fill();
+}
+function measure() { if (!list.clientWidth) return; gridW = list.clientWidth; list.style.setProperty('--cell', (gridW - 8) / 3 + 'px'); for (const g of G) { g.y = g.e.offsetTop; g.h = g.e.offsetHeight; } }
+function fill() {
+  fillT = 0; const st = list.scrollTop, vh = list.clientHeight; if (!vh) return;
+  for (const g of G) { const far = Math.max(st - g.y - g.h, g.y - st - vh); if (far < vh && !g.on) { g.on = true; let h = ''; for (let j = g.a; j < g.b; j++) { const [ci, i] = Q.res[j], m = PK.chats[ci].m[i]; h += `<button data-j="${j}" aria-label="${LABEL[m.k]}, ${fShort(tOf(j))}"><img decoding="async" alt="" src="${url(m.t)}">${m.k == 'img' ? '' : `<em>${m.k == 'gif' ? 'GIF' : '▶ ' + fDur(m.d)}</em>`}</button>`; } g.e.innerHTML = h; } else if (far > vh * 4 && g.on) { g.on = false; g.e.textContent = ''; } }
+}
+/* The month handle beside the scrollbar, as in WhatsApp's media screen: it appears while scrolling; hold and drag it to move fast. */
+const mg = $('#mg'); let mgT, mgY = null;
+const topJ = () => { if (G.length) { const y = list.scrollTop + 40, g = G.find(g => g.y + g.h > y) || G[G.length - 1]; return Math.min(g.b - 1, g.a + 3 * Math.max(0, Math.floor((y - g.y) / (gridW / 3)))); } const r = list.getElementsByClassName('res'); let a = 0, b = r.length - 1; while (a < b) { const m = (a + b) >> 1; r[m].offsetTop + r[m].offsetHeight > list.scrollTop ? b = m : a = m + 1; } return +(r[a]?.dataset.j ?? 0); };
+const mgH = () => Math.max(1, list.clientHeight - mg.offsetHeight - parseFloat(getComputedStyle(list).paddingBottom) + 8);
+function handle(show) {
+  const room = list.scrollHeight - list.clientHeight, n = Q.res.length; if (n < 40 || room < list.clientHeight * 2 || (!G.length && n > 8000)) return mg.classList.remove('on');
+  const j = topJ(), d = D(tOf(j)); mg.firstChild.textContent = `${MON[d.getUTCMonth()].slice(0, 3)} ${d.getUTCFullYear()}`; if (mgY == null) mg.style.top = list.offsetTop + mgH() * Math.min(1, Math.max(0, G.length ? list.scrollTop / room : room - list.scrollTop < 2 && Q.n == n ? 1 : j / (n - 1))) + 'px';
+  if (show) { mg.classList.add('on'); clearTimeout(mgT); mgT = setTimeout(() => mgY == null && mg.classList.remove('on'), 1600); }
+}
+list.addEventListener('scroll', () => { if (G.length) { if (mgY == null) fill(); else fillT ||= setTimeout(fill, 70); } else if (Q.n < Q.res.length && list.scrollHeight - list.scrollTop - list.clientHeight < 1200) more(); handle(true); }, { passive: true });
+new ResizeObserver(() => { if (!G.length || !list.clientWidth || Math.abs(list.clientWidth - gridW) < 1) return; const f = list.scrollTop / list.scrollHeight; measure(); list.scrollTop = f * list.scrollHeight; fill(); }).observe(list);
+mg.onpointerdown = e => { mgY = e.clientY - mg.getBoundingClientRect().top; mg.setPointerCapture(e.pointerId); mg.classList.add('drag'); list.style.overflowY = 'hidden'; list.offsetHeight; list.style.overflowY = ''; e.preventDefault(); }; // the overflow flip stops a scroll that is still gliding
+mg.onpointermove = e => {
+  if (mgY == null) return; const top = list.getBoundingClientRect().top, H = mgH(), f = Math.min(1, Math.max(0, (e.clientY - mgY - top) / H)); mg.style.top = list.offsetTop + f * H + 'px';
+  if (G.length) list.scrollTop = f * (list.scrollHeight - list.clientHeight); else { const j = Math.round(f * (Q.res.length - 1)); while (Q.n <= j) more(); list.scrollTop = f == 1 ? 1e9 : list.querySelector(`[data-j="${j}"]`).offsetTop; } handle(true);
+};
+mg.onpointerup = mg.onpointercancel = () => { if (mgY == null) return; mgY = null; mg.classList.remove('drag'); fill(); handle(true); };
 list.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; const j = +b.dataset.j, [ci, i] = Q.res[j]; b.parentElement.classList.contains('grid') ? go({ l: [ci, i] }) : hit(j); };
 function hit(j) { const [ci, i] = Q.res[Q.at = j]; if (S.c != ci || S.v != 'chat') go({ v: 'chat', c: ci }); V.rx = Q.rx; $('#nav').hidden = false; $('#nav span').textContent = `${num(j + 1)} of ${num(Q.res.length)}`; jump(i, 'hit'); $('.res.cur')?.classList.remove('cur'); $(`#list [data-j="${j}"]`)?.classList.add('cur'); }
 $('#nUp').onclick = () => Q.at < Q.res.length - 1 && hit(Q.at + 1); $('#nDn').onclick = () => Q.at > 0 && hit(Q.at - 1); $('#nX').onclick = () => { $('#nav').hidden = true; V.rx = null; redraw(); };
@@ -437,11 +468,18 @@ function info() {
   $('#iS').onclick = () => { dlg.close(); openPanel(c.i); }; $('#iD').onclick = dates; $('#iM').onclick = () => { dlg.close(); openPanel(c.i, 'med'); }; if ($('#iMe')) $('#iMe').onclick = e => { if (e.target.dataset.v) { dlg.close(); setMe(+e.target.dataset.v); } };
 }
 function dates() {
-  const d = D(C.T[topIndex()]), cur = d.getUTCFullYear() * 12 + d.getUTCMonth(), iso = t => D(t).toISOString().slice(0, 10), y0 = D(C.T[0]).getUTCFullYear(); let h = '';
+  const d = D(C.T[topIndex()]), cur = d.getUTCFullYear() * 12 + d.getUTCMonth(), y0 = D(C.T[0]).getUTCFullYear(); let h = '';
   for (let y = D(C.T[C.n - 1]).getUTCFullYear(); y >= y0; y--) h += `<div class="yr">${y}</div><div class="mos">${MON.map((n, k) => { const m = C.mo.get(y * 12 + k); return `<button class="mo${y * 12 + k == cur ? ' on' : ''}" data-m="${y * 12 + k}"${m ? '' : ' disabled'}>${n.slice(0, 3)}<small>${m ? num(m.n) : '–'}</small></button>`; }).join('')}</div>`;
-  sheet(`<div class="dh"><h2>Go to date</h2><label class="dt">${ic('cal')}<span>Pick an exact day</span><input id="date" type="date" min="${iso(C.T[0])}" max="${iso(C.T[C.n - 1])}" aria-label="Pick an exact day"></label></div><div class="ds">${h}</div>`, 'full');
-  const f = $('#date'); f.onclick = () => { try { f.showPicker(); } catch { } }; f.onchange = () => { if (f.value) { dlg.close(); show(C.i, firstOn(C, Date.parse(f.value + 'T00:00:00Z') / 1000), 'top'); } };
+  sheet(`<div class="dh"><h2>Go to date</h2><button class="dt" id="dDay">${ic('cal')}<span>Pick an exact day</span>${ic('right')}</button></div><div class="ds">${h}</div>`, 'full');
+  $('#dDay').onclick = () => days(cur);
   $('.ds').onclick = e => { const m = e.target.closest('[data-m]'); if (m) { dlg.close(); show(C.i, C.mo.get(+m.dataset.m).i, 'top'); } }; $('.mo.on')?.scrollIntoView({ block: 'center' });
+}
+// Our own calendar: phones can report a date as chosen the moment their picker opens, which closed it before anyone could choose
+function days(q) {
+  const mo = t => D(t).getUTCFullYear() * 12 + D(t).getUTCMonth(), a = mo(C.T[0]), z = mo(C.T[C.n - 1]); q = Math.min(z, Math.max(a, q)); const y = Math.floor(q / 12), k = q % 12, t0 = Date.UTC(y, k, 1) / 1000, n = D(Date.UTC(y, k + 1, 0) / 1000).getUTCDate(), here = dayNo(C.T[topIndex()]); let h = 'MTWTFSS'.split('').map(x => `<i>${x}</i>`).join('') + '<i></i>'.repeat((D(t0).getUTCDay() + 6) % 7);
+  for (let d = 0; d < n; d++) { const t = t0 + d * 86400; h += `<button data-t="${t}" class="${dayNo(t) == here ? 'on' : ''}"${dayNo(C.T[firstOn(C, t)]) == dayNo(t) ? '' : ' disabled'} aria-label="${fShort(t)}">${d + 1}</button>`; }
+  sheet(`<div class="dh cb"><button class="ib" id="dBack" aria-label="All months">${ic('back')}</button><h2>Pick a day</h2></div><div class="cn"><button class="ib" data-q="${q - 1}" aria-label="Previous month"${q > a ? '' : ' disabled'}>${ic('left')}</button><b>${MON[k]} ${y}</b><button class="ib" data-q="${q + 1}" aria-label="Next month"${q < z ? '' : ' disabled'}>${ic('right')}</button></div><div class="cal">${h}</div><p class="ft">${C.mo.has(q) ? 'Greyed-out days have no messages' : 'No messages saved from this month'}</p><div class="seg">${Array.from({ length: Math.floor(z / 12) - Math.floor(a / 12) + 1 }, (_, i) => Math.floor(a / 12) + i).map(v => `<button data-q="${v * 12 + k}" class="${v == y ? 'on' : ''}">${v}</button>`).join('')}</div>`, 'full');
+  $('#dBack').onclick = dates; dlg.querySelectorAll('[data-q]').forEach(b => b.onclick = () => days(+b.dataset.q)); $('.cal').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { dlg.close(); show(C.i, firstOn(C, +b.dataset.t), 'top'); } };
 }
 function menu() {
   sheet(`<h2>Settings</h2>${PK.views.length > 1 ? '<p>View as</p>' + seg('sMe', ME, PK.views.map(v => [v, who(v)])) : ''}<p>Appearance</p>${seg('sTh', store.get('theme', 'auto'), [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']])}${WEB ? `<button class="opt bad" id="oDel">${ic('trash')}<span>Remove chats from this device</span></button>` : ''}<p class="ft">${num(PK.chats.reduce((a, c) => a + c.n, 0))} messages, stored only on this device.</p>`);
@@ -498,7 +536,7 @@ async function importFile(file) {
 let prompt = null;
 function welcome(err = '') {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, pick = '<label class="cta">Choose chat file<input id="pick" type="file" accept=".zip,application/zip,application/x-zip-compressed"></label>';
-  if (ios && !app && !err) { bootMsg(APP_NAME, 'Add this to your Home Screen to use it like an app.', `<ol><li><span>Tap Share ${ic('share')} in Safari</span></li><li><span>Choose <b>Add to Home Screen</b>, then <b>Add</b></span></li><li><span>Open <b>${APP_NAME}</b> from your Home Screen and choose your chat file</span></li></ol><button class="lnk" id="any">Use it here in the browser instead</button>`); $('#any').onclick = () => welcome(' '); return; }
+  if (ios && !app && !err) { bootMsg(APP_NAME, 'Add this to your Home Screen to use it like an app.', `<ol><li><span>Tap Share ${ic('share')} in Safari</span></li><li><span>Choose <b>Add to Home Screen</b></span></li><li><span>Keep <b>Open as Web App</b> switched on, then tap <b>Add</b></span></li><li><span>Open <b>${APP_NAME}</b> from your Home Screen and choose your chat file</span></li></ol><button class="lnk" id="any">Use it here in the browser instead</button>`); $('#any').onclick = () => welcome(' '); return; }
   const touch = matchMedia('(pointer:coarse)').matches, how = `<ol><li><span>${ios ? 'Open the .zip you were sent in WhatsApp, tap Share ' + ic('share') + ', then <b>Save to Files</b>' : touch ? 'Open the .zip you were sent in WhatsApp and save it to your phone' : 'Save the .zip you were sent. No need to unzip it'}</span></li><li><span>${touch ? 'Tap <b>Choose chat file</b> and pick it' : 'Choose it below, or drag it onto this page'}</span></li><li><span>When your chats open, you can delete that .zip${ios ? ' from <b>Files</b>' : ''} to free up space. This app keeps its own copy</span></li></ol>`;
   bootMsg(APP_NAME, err.trim() ? `<span class="err">${err}</span>` : 'You only do this once. Your chats stay on this device and are never uploaded.', how + (prompt ? '<button class="cta" id="inst" style="margin-bottom:10px">Install as an app</button>' : '') + pick);
   $('#pick').onchange = e => importFile(e.target.files[0]); if (prompt) $('#inst').onclick = async () => { prompt.prompt(); await prompt.userChoice; prompt = null; welcome(); };
