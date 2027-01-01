@@ -203,6 +203,7 @@ const avatar = c => `<span class="av" style="background:${c.group ? '#5f8f86' : 
 const URLRE = /\b(?:https?:\/\/|www\.)[^\s<]*[^\s<.,;:!?'")\]}*_]/gi, hasUrl = s => /\bhttps?:\/\/|\bwww\.\S/i.test(s);
 const mark = (s, rx) => { if (!rx) return esc(s); let o = '', a = 0; s.replace(rx, (m, ...r) => { const i = r[r.length - 2]; if (m) { o += esc(s.slice(a, i)) + '<mark>' + esc(m) + '</mark>'; a = i + m.length; } }); return o + esc(s.slice(a)); };
 function fmt(s, rx) {
+  s = s.replace(/([0-9#*])\u20e3/g, '$1\ufe0f\u20e3'); // number keys without their colour mark draw badly
   const kept = [], hold = h => '\uE000' + String.fromCharCode(0xE100 + kept.push(h) - 1);
   s = s.replace(/```([\s\S]+?)```/g, (_, a) => hold(`<code>${mark(a, rx)}</code>`)).replace(URLRE, u => hold(`<a href="${esc(/^www/i.test(u) ? 'https://' + u : u)}" target="_blank" rel="noopener noreferrer">${mark(u, rx)}</a>`))
     .replace(/@\u2068([^\u2069]+)\u2069/g, (_, a) => hold(`<span class="at">@${mark(a, rx)}</span>`));
@@ -314,8 +315,9 @@ let S = { v: 'side', c: 0, p: false, l: null, n: 0 };
 const mob = () => innerWidth <= 760;
 let glide = 0; // a tap slides the screens; the phone's own swipe back already moves, so that one stays instant
 function go(patch, replace) { glide = 1; S = { ...S, ...patch, n: S.n + (replace ? 0 : 1) }; try { history[replace ? 'replaceState' : 'pushState'](S, ''); } catch { } apply(); }
-const back = to => { if (S.n > 0) { glide = 1; history.back(); } else go(to, true); };
-addEventListener('popstate', e => { if (e.state && PK) { S = e.state; apply(); } });
+let going = 0, goT = 0; // steps back still on their way; forgotten after a moment in case the phone joins two into one
+const back = to => { if (performance.now() - goT > 600) going = 0; if (S.n > 0) { if (going >= S.n) return; going++; goT = performance.now(); glide = 1; history.back(); } else go(to, true); };
+addEventListener('popstate', e => { if (going) going--; if (e.state && PK) { S = e.state; apply(); } });
 function apply() {
   $('#app').classList.toggle('glide', !!glide); glide = 0;
   $('#app').dataset.v = S.v; $('#home').hidden = S.p; $('#panel').hidden = !S.p; $('#bFind').hidden = S.p; $('#side').classList.toggle('p', S.p);
@@ -338,7 +340,8 @@ const firstOn = (c, t) => { let a = 0, b = c.n - 1; while (a < b) { const m = (a
 const preview = (c, i) => { const m = c.m[i], x = c.x[i]; return x || (m?.k == 'call' || m?.k == 'na' || m?.k == 'doc' || m?.k == 'vcf' ? m.n : LABEL[m?.k]) || ''; };
 function home() {
   $('#title').textContent = 'Chats';
-  $('#home').innerHTML = [...PK.chats].sort((a, b) => b.T[b.n - 1] - a.T[a.n - 1]).map(c => `<button class="row${c == C ? ' on' : ''}" data-c="${c.i}">${avatar(c)}<span class="rx"><span class="r1"><b>${esc(title(c))}</b><small>${fShort(c.T[c.n - 1])}</small></span><span class="r2">${+c.s[c.n - 1] == ME ? '<i class="tk"></i>' : c.group ? esc(who(+c.s[c.n - 1]).split(' ')[0]) + ': ' : ''}${esc(preview(c, c.n - 1).slice(0, 90))}</span></span></button>`).join('') + (FUN ? FUN.rows() : '');
+  const ln = FUN && PK.fun.love.row?.[ME];
+  $('#home').innerHTML = [...PK.chats].sort((a, b) => b.T[b.n - 1] - a.T[a.n - 1]).map(c => `<button class="row${c == C ? ' on' : ''}" data-c="${c.i}">${avatar(c)}<span class="rx"><span class="r1"><b>${esc(title(c))}</b>${ln ? '' : `<small>${fShort(c.T[c.n - 1])}</small>`}</span>${ln ? `<span class="lnt"><i aria-hidden="true">💗</i>${esc(ln)}</span>` : `<span class="r2">${+c.s[c.n - 1] == ME ? '<i class="tk"></i>' : c.group ? esc(who(+c.s[c.n - 1]).split(' ')[0]) + ': ' : ''}${esc(preview(c, c.n - 1).slice(0, 90))}</span>`}</span></button>`).join('') + (FUN ? FUN.rows() : '');
 }
 $('#home').onclick = e => { const f = e.target.closest('[data-f]'); if (f) return FUN.open(f.dataset.f); const r = e.target.closest('[data-c]'); if (r) go({ c: +r.dataset.c, v: 'chat' }, !mob() && S.c == +r.dataset.c); };
 
@@ -421,13 +424,14 @@ const lb = $('#lb'), fig = $('#lb figure'); let LBk = '', Z = { s: 1, x: 0, y: 0
 const vis = c => c.vis ||= Object.keys(c.m).map(Number).filter(i => visual(c.m[i])).sort((a, b) => a - b);
 const zoom = () => { const e = fig.firstElementChild; if (e) e.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; };
 const shelf = (ci, i) => ci == 'a' ? FUN.album(i) : PK.chats[ci]; // photos come from a chat, or from the album used by the games
-function showMedia(ci, i) {
-  const k = ci + ':' + i; if (LBk == k) return; LBk = k; AU.pause(); const c = shelf(ci, i), m = c.m[i], v = vis(c); $('#lChat').parentElement.hidden = ci == 'a'; Z = { s: 1, x: 0, y: 0 }; lb.hidden = false;
+const nearby = ([ci, i, g]) => g ? FUN.happy(ci, i) : vis(shelf(ci, i)).map(k => [ci, k]), at = (v, [ci, i]) => v.findIndex(x => x[0] == ci && x[1] == i); // opened from a game: the arrows stay within the hand-picked photos, never the rest of the chat
+function showMedia(ci, i, g) {
+  const k = ci + ':' + i; if (LBk == k) return; LBk = k; AU.pause(); const c = shelf(ci, i), m = c.m[i], v = nearby([ci, i, g]); $('#lChat').parentElement.hidden = ci == 'a'; Z = { s: 1, x: 0, y: 0 }; lb.hidden = false;
   fig.innerHTML = m.k == 'img' ? `<img alt="" draggable="false" src="${url(m.f)}">` : `<video src="${url(m.f)}" poster="${url(m.t)}" controls autoplay playsinline ${m.k == 'gif' ? 'loop muted' : ''}></video>`;
-  fig.querySelector('video')?.play().catch(() => { }); $('#lb header div').innerHTML = `${esc(c.by || who(+c.s[i]))}<small>${fShort(c.T[i])}, ${fTime(c.T[i])}</small>`; const p = $('#lb p'); p.hidden = !c.x[i]; p.innerHTML = fmt(c.x[i]); const n = v.indexOf(i); $('#lPrev').style.visibility = n > 0 ? '' : 'hidden'; $('#lNext').style.visibility = n < v.length - 1 ? '' : 'hidden';
+  fig.querySelector('video')?.play().catch(() => { }); $('#lb header div').innerHTML = `${esc(c.by || who(+c.s[i]))}<small>${fShort(c.T[i])}, ${fTime(c.T[i])}</small>`; const p = $('#lb p'); p.hidden = !c.x[i]; p.innerHTML = fmt(c.x[i]); const n = at(v, [ci, i]); $('#lPrev').style.visibility = n > 0 ? '' : 'hidden'; $('#lNext').style.visibility = n < v.length - 1 ? '' : 'hidden';
 }
 function hideMedia() { if (lb.hidden) return; lb.hidden = true; fig.innerHTML = ''; LBk = ''; }
-const step = d => { const [ci, i] = S.l, v = vis(shelf(ci, i)), n = v[v.indexOf(i) + d]; if (n != null) go({ l: [ci, n] }, true); };
+const step = d => { const g = S.l[2], v = nearby(S.l), n = v[at(v, S.l) + d]; if (n) go({ l: g ? [...n, g] : n }, true); };
 $('#lX').onclick = () => back({ l: null }); $('#lPrev').onclick = () => step(-1); $('#lNext').onclick = () => step(1); $('#lChat').onclick = () => { const [ci, i] = S.l; show(ci, i, 'hit'); };
 $('#lSave').onclick = async () => { const [ci, i] = S.l, c = shelf(ci, i), m = c.m[i]; save(m.f, `${D(c.T[i]).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${m.f.split('.').pop()}`, m.k == 'img'); };
 async function save(f, name, img) {
