@@ -493,9 +493,9 @@ function days(q) {
   $('#dBack').onclick = dates; dlg.querySelectorAll('[data-q]').forEach(b => b.onclick = () => days(+b.dataset.q)); $('.cal').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { dlg.close(); show(C.i, firstOn(C, +b.dataset.t), 'top'); } };
 }
 function menu() {
-  sheet(`<h2>Settings</h2>${PK.views.length > 1 ? '<p>View as</p>' + seg('sMe', ME, PK.views.map(v => [v, who(v)])) : ''}<p>Appearance</p>${seg('sTh', store.get('theme', 'auto'), [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']])}${WEB ? `<button class="opt bad" id="oDel">${ic('trash')}<span>Remove chats from this device</span></button>` : ''}<p class="ft">${num(PK.chats.reduce((a, c) => a + c.n, 0))} messages, stored only on this device.</p>`);
+  sheet(`<h2>Settings</h2>${PK.views.length > 1 ? '<p>View as</p>' + seg('sMe', ME, PK.views.map(v => [v, who(v)])) : ''}<p>Appearance</p>${seg('sTh', store.get('theme', 'auto'), [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']])}${WEB ? `<label class="opt" id="oNew">${ic('doc')}<span>Add newer chats<small>Choose the newest chat file you were sent. Your points and answers stay</small></span><input type="file" id="newf" accept=".zip,application/zip,application/x-zip-compressed"></label><button class="opt bad" id="oDel">${ic('trash')}<span>Remove chats from this device</span></button>` : ''}<p class="ft">${num(PK.chats.reduce((a, c) => a + c.n, 0))} messages, stored only on this device.</p>`);
   $('#sTh').onclick = e => { if (e.target.dataset.v) { store.set('theme', e.target.dataset.v); theme(); menu(); } }; if ($('#sMe')) $('#sMe').onclick = e => { if (e.target.dataset.v) { setMe(+e.target.dataset.v); menu(); } };
-  if (WEB) $('#oDel').onclick = () => { sheet('<h2>Remove chats?</h2><p>This clears them from this device. You can load the chat file again any time.</p><button class="opt bad" id="oYes">Remove</button>'); $('#oYes').onclick = async () => { await dropPack(); location.reload(); }; };
+  if (WEB) $('#newf').onchange = e => { const f = e.target.files[0]; if (f) { dlg.close(); importFile(f); } }; if (WEB) $('#oDel').onclick = () => { sheet('<h2>Remove chats?</h2><p>This clears them from this device. You can load the chat file again any time.</p><button class="opt bad" id="oYes">Remove</button>'); $('#oYes').onclick = async () => { await dropPack(1); await dropPack(); location.reload(); }; };
 }
 // swap sides without losing the place in the chat
 function setMe(v) { if (v == ME) return; const i = topIndex(8), end = atEnd(); ME = v; store.set('me', v); header(); home(); estimate(); jump(end ? C.n - 1 : i, end ? 'end' : 'top'); if (S.p) search(); FUN?.reset(); toast(`Viewing as ${who(v)}`); }
@@ -518,31 +518,42 @@ window.noData = () => bootMsg('Unzip first', 'The chat files are missing. Right-
 
 /* ---------- installed web app: the chat file is copied into this device's private storage ---------- */
 const FILE = APP_ID + '.pack', idb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open(APP_ID, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }; });
-async function openPack(file) {
+const KIND = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', m4a: 'audio/mp4', pdf: 'application/pdf' };
+async function readZip(file) { // the list of files inside one chat file, and a way to cut out any of them
   const u8 = async (a, n) => new DataView(await file.slice(a, a + n).arrayBuffer()), tail = Math.min(file.size, 65557), v = await u8(file.size - tail, tail); let e = tail - 22; while (e >= 0 && v.getUint32(e, true) != 0x06054b50) e--; if (e < 0) throw Error('This is not a complete chat file. Pick the original .zip.');
-  const n = v.getUint16(e + 10, true), dir = await u8(v.getUint32(e + 16, true), v.getUint32(e + 12, true)), td = new TextDecoder(), map = new Map(); let p = 0, base = null;
-  for (let i = 0; i < n; i++) { const nl = dir.getUint16(p + 28, true), xl = dir.getUint16(p + 30, true), nm = td.decode(new Uint8Array(dir.buffer, p + 46, nl)); map.set(nm, { m: dir.getUint16(p + 10, true) + xl, a: dir.getUint32(p + 42, true) + 30 + nl, z: dir.getUint32(p + 20, true) }); if (/(^|\/)app\/data\.js$/.test(nm) && !/__MACOSX/.test(nm)) base = nm.slice(0, -7); p += 46 + nl + xl + dir.getUint16(p + 32, true); }
+  const FF = 0xffffffff, big8 = (d, o) => Number(d.getBigUint64(o, true)); let n = v.getUint16(e + 10, true), at = v.getUint32(e + 16, true), len = v.getUint32(e + 12, true);
+  if ((n == 0xffff || at == FF || len == FF) && e >= 20 && v.getUint32(e - 20, true) == 0x07064b50) { const z = await u8(big8(v, e - 12), 56); n = big8(z, 32); len = big8(z, 40); at = big8(z, 48); } // files over 4 GB keep their sizes in a second place
+  const dir = await u8(at, len), td = new TextDecoder(), map = new Map(); let p = 0, base = null;
+  for (let i = 0; i < n; i++) { const nl = dir.getUint16(p + 28, true), xl = dir.getUint16(p + 30, true), nm = td.decode(new Uint8Array(dir.buffer, p + 46, nl)); let a = dir.getUint32(p + 42, true), z = dir.getUint32(p + 20, true), x = xl; if (xl >= 12 && dir.getUint16(p + 46 + nl, true) == 1) { let o = p + 50 + nl; if (dir.getUint32(p + 24, true) == FF) o += 8; if (z == FF) { z = big8(dir, o); o += 8; } if (a == FF) a = big8(dir, o); x = xl - 4 - dir.getUint16(p + 48 + nl, true); } map.set(nm, { m: dir.getUint16(p + 10, true) + x, a: a + 30 + nl, z }); if (/(^|\/)app\/data\.js$/.test(nm) && !/__MACOSX/.test(nm)) base = nm.slice(0, -7); p += 46 + nl + xl + dir.getUint16(p + 32, true); }
   if (base == null) throw Error('No chats found in this file. Pick the chat .zip you were sent.'); if ([...map.values()].some(x => x.m)) throw Error('This zip was re-created. Please use the original .zip you were sent.');
-  const T = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', m4a: 'audio/mp4', pdf: 'application/pdf' }, cut = f => { const x = map.get(base + f); return file.slice(x.a, x.a + x.z, T[f.split('.').pop()] || 'application/octet-stream'); }, txt = await cut('data.js').text(), pack = JSON.parse(txt.slice(txt.indexOf('(') + 1, txt.lastIndexOf(')')));
+  const cut = f => { const x = map.get(base + f); return x && file.slice(x.a, x.a + x.z, KIND[f.split('.').pop()] || 'application/octet-stream'); }, txt = await cut('data.js').text(), pack = JSON.parse(txt.slice(txt.indexOf('(') + 1, txt.lastIndexOf(')')));
   if (pack.id != APP_ID) throw Error(`That file is “${pack.title}”, which belongs to the other app. Pick the file for this app.`);
-  const urls = new Map(); return [pack, f => { let u = urls.get(f); if (!u) urls.set(f, u = URL.createObjectURL(cut(f))); return u; }];
+  return { pack, cut, has: f => map.has(base + f) };
+}
+const wants = p => { const o = []; for (const c of p.chats) for (const m of Object.values(c.m)) if (m.f) { o.push(m.f); if (m.t) o.push(m.t); } p.fun?.al?.forEach((a, k) => { o.push(`m/a${k}.webp`); if (a[6]) o.push(`m/a${k}.mp4`); }); return o; }; // every photo, video and voice note the chats mention
+async function openPack(file, add) { // add: a smaller file with only what is new since the first one. Anything it does not hold comes from the first file
+  const a = await readZip(file), b = add ? await readZip(add).catch(() => null) : null, top = b || a, cut = f => b?.cut(f) || a.cut(f), urls = new Map(); return [top.pack, f => { let u = urls.get(f); if (!u) { const x = cut(f); if (!x) return ''; urls.set(f, u = URL.createObjectURL(x)); } return u; }];
 }
 const WORKER = `onmessage=async e=>{let a;try{const{file,name}=e.data,d=await navigator.storage.getDirectory(),h=await d.getFileHandle(name,{create:true});a=await h.createSyncAccessHandle();await a.truncate(0);const S=4<<20;for(let o=0;o<file.size;o+=S){const b=new Uint8Array(await file.slice(o,o+S).arrayBuffer());if(a.write(b,{at:o})!=b.length)throw Error('full');postMessage(o/file.size)}await a.flush();await a.close();postMessage(1)}catch(x){try{await a.close()}catch{}postMessage({err:String(x)})}}`;
-const opfs = async () => (await (await navigator.storage.getDirectory()).getFileHandle(FILE)).getFile();
+// two places: 0 = the first, big chat file; 1 = the newest smaller file on top of it
+const SLOT = [['saved', FILE, 'pack'], ['saved2', FILE + '.new', 'new']], opfs = async (k = 0) => (await (await navigator.storage.getDirectory()).getFileHandle(SLOT[k][1])).getFile();
 // Some older iOS versions stall, or report success but keep an empty file. So stalls time out, the copy is always read back, and IndexedDB is the fallback.
-const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('timeout')), ms))]).catch(() => { }), dropFast = () => within(3000, (async () => (await navigator.storage.getDirectory()).removeEntry(FILE))());
-async function savePack(file, tick) {
-  store.set('saved', null); await dropFast();
+const within = (ms, p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Error('timeout')), ms))]).catch(() => { }), dropFast = k => within(3000, (async () => (await navigator.storage.getDirectory()).removeEntry(SLOT[k][1]))());
+async function savePack(file, tick, k = 0) {
+  const [key, name, id] = SLOT[k]; store.set(key, null); await dropFast(k);
   try {
-    await new Promise((ok, no) => { let dog; const w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }))), fin = (f, v) => { clearTimeout(dog); w.terminate(); f(v); }, feed = () => { clearTimeout(dog); dog = setTimeout(() => fin(no, Error('stalled')), 8000); }; feed(); w.onerror = e => fin(no, e); w.onmessage = e => { feed(); e.data.err ? fin(no, Error(e.data.err)) : e.data === 1 ? fin(ok) : tick(e.data); }; w.postMessage({ file, name: FILE }); });
-    if ((await opfs()).size != file.size) throw Error('incomplete'); store.set('saved', 'fast');
-  } catch (e) { dropFast(); await idb('readwrite', s => s.put(file, 'pack')); store.set('saved', 'db'); }
+    await new Promise((ok, no) => { let dog; const w = new Worker(URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' }))), fin = (f, v) => { clearTimeout(dog); w.terminate(); f(v); }, feed = () => { clearTimeout(dog); dog = setTimeout(() => fin(no, Error('stalled')), 8000); }; feed(); w.onerror = e => fin(no, e); w.onmessage = e => { feed(); e.data.err ? fin(no, Error(e.data.err)) : e.data === 1 ? fin(ok) : tick(e.data); }; w.postMessage({ file, name }); });
+    if ((await opfs(k)).size != file.size) throw Error('incomplete'); store.set(key, 'fast');
+  } catch (e) { dropFast(k); await idb('readwrite', s => s.put(file, id)); store.set(key, 'db'); }
 }
-async function loadPack() { const at = store.get('saved', null); try { return at == 'fast' ? await opfs() : at == 'db' ? await idb('readonly', s => s.get('pack')) : undefined; } catch { } }
-async function dropPack() { store.set('saved', null); await dropFast(); try { await idb('readwrite', s => s.delete('pack')); } catch { } }
-async function importFile(file) {
-  if (!file) return; try { bootMsg('Loading your chats', 'Copying onto this device. Keep this open.', '<div class="prog"><i></i></div>'); await openPack(file); navigator.storage?.persist?.().catch(() => { }); await savePack(file, f => $('.prog i').style.width = f * 100 + '%'); const f = await loadPack(); if (!f || f.size != file.size) throw Error('Could not save. Free up some space on this device and try again.'); start(...await openPack(f)); }
-  catch (e) { welcome(esc(e.message || String(e))); }
+async function loadPack(k = 0) { const at = store.get(SLOT[k][0], null); try { return at == 'fast' ? await opfs(k) : at == 'db' ? await idb('readonly', s => s.get(SLOT[k][2])) : undefined; } catch { } }
+async function dropPack(k = 0) { store.set(SLOT[k][0], null); await dropFast(k); try { await idb('readwrite', s => s.delete(SLOT[k][2])); } catch { } }
+async function importFile(file) { // either a complete chat file, or a smaller one that only adds what is new
+  if (!file) return; const was = PK; try {
+    bootMsg(was ? 'Adding the newest chats' : 'Loading your chats', 'Copying onto this device. Keep this open.', '<div class="prog"><i></i></div>'); const z = await readZip(file), miss = wants(z.pack).filter(f => !z.has(f)), old = miss.length ? await loadPack() : null; let k = 0;
+    if (miss.length) { const o = old && await readZip(old); if (!o) throw Error('This is the small file with only the newest chats. Choose the first, big chat file first, then this one.'); if (miss.some(f => !o.has(f))) throw Error('This small file does not match the chat file on this device. Ask for the big chat file again.'); k = 1; }
+    navigator.storage?.persist?.().catch(() => { }); await savePack(file, f => $('.prog i').style.width = f * 100 + '%', k); const f = await loadPack(k); if (!f || f.size != file.size) throw Error('Could not save. Free up some space on this device and try again.'); if (!k) await dropPack(1); if (was) return location.reload(); start(...await openPack(await loadPack(), await loadPack(1)));
+  } catch (e) { if (was) { boot.hidden = true; sheet(`<h2>Nothing was changed</h2><p>${esc(e.message || String(e))}</p>`); } else welcome(esc(e.message || String(e))); }
 }
 let prompt = null, setup = 0;
 function welcome(err = '') {
@@ -557,7 +568,7 @@ if (WEB) {
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; if (!PK && $('#pick')) welcome(); });
   if (navigator.serviceWorker?.controller) navigator.serviceWorker.addEventListener('controllerchange', () => { if (setup) location.reload(); }); // a newer version just arrived: show it before the page is added to the Home Screen
   navigator.serviceWorker?.register('sw.js').catch(() => { });
-  bootMsg(APP_NAME, 'Opening…'); loadPack().then(async f => { if (!f) return welcome(); try { start(...await openPack(f)); } catch (e) { welcome(esc(e.message)); } });
+  bootMsg(APP_NAME, 'Opening…'); loadPack().then(async f => { if (!f) return welcome(); try { start(...await openPack(f, await loadPack(1))); } catch (e) { welcome(esc(e.message)); } });
 } else bootMsg(APP_NAME, 'Opening…');
 </script>
 
