@@ -420,15 +420,16 @@ $('#nUp').onclick = () => Q.at < Q.res.length - 1 && hit(Q.at + 1); $('#nDn').on
 const lb = $('#lb'), fig = $('#lb figure'); let LBk = '', Z = { s: 1, x: 0, y: 0 };
 const vis = c => c.vis ||= Object.keys(c.m).map(Number).filter(i => visual(c.m[i])).sort((a, b) => a - b);
 const zoom = () => { const e = fig.firstElementChild; if (e) e.style.transform = `translate(${Z.x}px,${Z.y}px) scale(${Z.s})`; };
+const shelf = (ci, i) => ci == 'a' ? FUN.album(i) : PK.chats[ci]; // photos come from a chat, or from the album used by the games
 function showMedia(ci, i) {
-  const k = ci + ':' + i; if (LBk == k) return; LBk = k; AU.pause(); const c = PK.chats[ci], m = c.m[i], v = vis(c); Z = { s: 1, x: 0, y: 0 }; lb.hidden = false;
+  const k = ci + ':' + i; if (LBk == k) return; LBk = k; AU.pause(); const c = shelf(ci, i), m = c.m[i], v = vis(c); $('#lChat').parentElement.hidden = ci == 'a'; Z = { s: 1, x: 0, y: 0 }; lb.hidden = false;
   fig.innerHTML = m.k == 'img' ? `<img alt="" draggable="false" src="${url(m.f)}">` : `<video src="${url(m.f)}" poster="${url(m.t)}" controls autoplay playsinline ${m.k == 'gif' ? 'loop muted' : ''}></video>`;
-  fig.querySelector('video')?.play().catch(() => { }); $('#lb header div').innerHTML = `${esc(who(+c.s[i]))}<small>${fShort(c.T[i])}, ${fTime(c.T[i])}</small>`; const p = $('#lb p'); p.hidden = !c.x[i]; p.innerHTML = fmt(c.x[i]); const n = v.indexOf(i); $('#lPrev').style.visibility = n > 0 ? '' : 'hidden'; $('#lNext').style.visibility = n < v.length - 1 ? '' : 'hidden';
+  fig.querySelector('video')?.play().catch(() => { }); $('#lb header div').innerHTML = `${esc(c.by || who(+c.s[i]))}<small>${fShort(c.T[i])}, ${fTime(c.T[i])}</small>`; const p = $('#lb p'); p.hidden = !c.x[i]; p.innerHTML = fmt(c.x[i]); const n = v.indexOf(i); $('#lPrev').style.visibility = n > 0 ? '' : 'hidden'; $('#lNext').style.visibility = n < v.length - 1 ? '' : 'hidden';
 }
 function hideMedia() { if (lb.hidden) return; lb.hidden = true; fig.innerHTML = ''; LBk = ''; }
-const step = d => { const [ci, i] = S.l, v = vis(PK.chats[ci]), n = v[v.indexOf(i) + d]; if (n != null) go({ l: [ci, n] }, true); };
+const step = d => { const [ci, i] = S.l, v = vis(shelf(ci, i)), n = v[v.indexOf(i) + d]; if (n != null) go({ l: [ci, n] }, true); };
 $('#lX').onclick = () => back({ l: null }); $('#lPrev').onclick = () => step(-1); $('#lNext').onclick = () => step(1); $('#lChat').onclick = () => { const [ci, i] = S.l; show(ci, i, 'hit'); };
-$('#lSave').onclick = async () => { const [ci, i] = S.l, c = PK.chats[ci], m = c.m[i]; save(m.f, `${D(c.T[i]).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${m.f.split('.').pop()}`, m.k == 'img'); };
+$('#lSave').onclick = async () => { const [ci, i] = S.l, c = shelf(ci, i), m = c.m[i]; save(m.f, `${D(c.T[i]).toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${m.f.split('.').pop()}`, m.k == 'img'); };
 async function save(f, name, img) {
   const u = url(f); if (WEB && navigator.canShare && matchMedia('(pointer:coarse)').matches) try {
     let b = await (await fetch(u)).blob(); if (img) { const i = await createImageBitmap(b), v = document.createElement('canvas'); v.width = i.width; v.height = i.height; v.getContext('2d').drawImage(i, 0, 0); b = await new Promise(r => v.toBlob(r, 'image/jpeg', .93)); name = name.replace(/\w+$/, 'jpg'); }
