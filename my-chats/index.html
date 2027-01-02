@@ -341,7 +341,7 @@ const preview = (c, i) => { const m = c.m[i], x = c.x[i]; return x || (m?.k == '
 function home() {
   $('#title').textContent = 'Chats';
   const ln = FUN && PK.fun.love.row?.[ME];
-  $('#home').innerHTML = [...PK.chats].sort((a, b) => b.T[b.n - 1] - a.T[a.n - 1]).map(c => `<button class="row${c == C ? ' on' : ''}" data-c="${c.i}">${avatar(c)}<span class="rx"><span class="r1"><b>${esc(title(c))}</b>${ln ? '' : `<small>${fShort(c.T[c.n - 1])}</small>`}</span>${ln ? `<span class="lnt"><i aria-hidden="true">💗</i>${esc(ln)}</span>` : `<span class="r2">${+c.s[c.n - 1] == ME ? '<i class="tk"></i>' : c.group ? esc(who(+c.s[c.n - 1]).split(' ')[0]) + ': ' : ''}${esc(preview(c, c.n - 1).slice(0, 90))}</span>`}</span></button>`).join('') + (FUN ? FUN.rows() : '');
+  $('#home').innerHTML = [...PK.chats].sort((a, b) => b.T[b.n - 1] - a.T[a.n - 1]).map(c => `${ln ? '<div class="fh">Our chat</div>' : ''}<button class="row${c == C ? ' on' : ''}" data-c="${c.i}">${avatar(c)}<span class="rx"><span class="r1"><b>${esc(title(c))}</b>${ln ? `<span class="lnt"><i aria-hidden="true">💗</i>${esc(ln)}</span>` : `<small>${fShort(c.T[c.n - 1])}</small>`}</span>${ln ? `<span class="r2">All ${num(c.n)} messages since ${MON[new Date(c.T[0] * 1e3).getUTCMonth()].slice(0, 3)} ${new Date(c.T[0] * 1e3).getUTCFullYear()}</span>` : `<span class="r2">${+c.s[c.n - 1] == ME ? '<i class="tk"></i>' : c.group ? esc(who(+c.s[c.n - 1]).split(' ')[0]) + ': ' : ''}${esc(preview(c, c.n - 1).slice(0, 90))}</span>`}</span></button>`).join('') + (FUN ? FUN.rows() : '');
 }
 $('#home').onclick = e => { const f = e.target.closest('[data-f]'); if (f) return FUN.open(f.dataset.f); const r = e.target.closest('[data-c]'); if (r) go({ c: +r.dataset.c, v: 'chat' }, !mob() && S.c == +r.dataset.c); };
 
