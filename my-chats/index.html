@@ -518,7 +518,7 @@ window.noData = () => bootMsg('Unzip first', 'The chat files are missing. Right-
 
 /* ---------- installed web app: the chat file is copied into this device's private storage ---------- */
 const FILE = APP_ID + '.pack', idb = (mode, fn) => new Promise((ok, no) => { const r = indexedDB.open(APP_ID, 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = () => no(r.error); r.onsuccess = () => { const t = r.result.transaction('f', mode), q = fn(t.objectStore('f')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }; });
-const KIND = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', m4a: 'audio/mp4', pdf: 'application/pdf' };
+const KIND = { webp: 'image/webp', jpg: 'image/jpeg', mp4: 'video/mp4', m4a: 'audio/mp4', pdf: 'application/pdf', gif: 'image/gif', mp3: 'audio/mpeg' };
 async function readZip(file) { // the list of files inside one chat file, and a way to cut out any of them
   const u8 = async (a, n) => new DataView(await file.slice(a, a + n).arrayBuffer()), tail = Math.min(file.size, 65557), v = await u8(file.size - tail, tail); let e = tail - 22; while (e >= 0 && v.getUint32(e, true) != 0x06054b50) e--; if (e < 0) throw Error('This is not a complete chat file. Pick the original .zip.');
   const FF = 0xffffffff, big8 = (d, o) => Number(d.getBigUint64(o, true)); let n = v.getUint16(e + 10, true), at = v.getUint32(e + 16, true), len = v.getUint32(e + 12, true);
@@ -530,7 +530,7 @@ async function readZip(file) { // the list of files inside one chat file, and a 
   if (pack.id != APP_ID) throw Error(`That file is “${pack.title}”, which belongs to the other app. Pick the file for this app.`);
   return { pack, cut, has: f => map.has(base + f) };
 }
-const wants = p => { const o = []; for (const c of p.chats) for (const m of Object.values(c.m)) if (m.f) { o.push(m.f); if (m.t) o.push(m.t); } p.fun?.al?.forEach((a, k) => { o.push(`m/a${k}.webp`); if (a[6]) o.push(`m/a${k}.mp4`); }); return o; }; // every photo, video and voice note the chats mention
+const wants = p => { const o = []; for (const c of p.chats) for (const m of Object.values(c.m)) if (m.f) { o.push(m.f); if (m.t) o.push(m.t); } p.fun?.al?.forEach((a, k) => { o.push(`m/a${k}.webp`); if (a[6]) o.push(`m/a${k}.mp4`); }); p.fun?.more?.site?.f.forEach(f => o.push('m/' + f)); return o; }; // every photo, video and voice note the chats mention
 async function openPack(file, add) { // add: a smaller file with only what is new since the first one. Anything it does not hold comes from the first file
   const a = await readZip(file), b = add ? await readZip(add).catch(() => null) : null, top = b || a, cut = f => b?.cut(f) || a.cut(f), urls = new Map(); return [top.pack, f => { let u = urls.get(f); if (!u) { const x = cut(f); if (!x) return ''; urls.set(f, u = URL.createObjectURL(x)); } return u; }];
 }
